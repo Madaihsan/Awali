@@ -70,7 +70,11 @@ sequenceDiagram
         activate PS
         PS -->> SC : boolean false
         deactivate PS
-        SC -->> U : Pesan error merah: "PIN Keamanan Salah. Percobaan Tersisa X"
+        alt Percobaan Tersisa > 0 (Maks. 5x)
+            SC -->> U : Pesan error merah: "PIN Keamanan Salah. Percobaan Tersisa X"
+        else Percobaan Habis (5x Gagal)
+            SC -->> U : Kunci input 30 detik: "Terlalu banyak percobaan. Coba lagi dalam 30 detik"
+        end
     end
     deactivate SC
 ```
