@@ -33,6 +33,12 @@ classDiagram
         KOREKSI_MANUAL
     }
 
+    class UserRole {
+        <<enumeration>>
+        PEGAWAI
+        HRD
+    }
+
     %% ==========================================
     %% 2. MODEL DOMAIN DATA
     %% ==========================================
@@ -41,6 +47,7 @@ classDiagram
         +String nip
         +String name
         +String department
+        +UserRole role
         +String? faceEmbedding
         +hasBiometricRegistered() bool
     }
@@ -119,9 +126,13 @@ classDiagram
     class PinService {
         -FlutterSecureStorage _store
         -Pbkdf2 _kdf
+        +int maxAttempts
+        +int cooldownSeconds
         +setPin(String pin) Future~void~
         +verifyPin(String pin) Future~bool~
         +removePin() Future~void~
+        +remainingAttempts() Future~int~
+        +cooldownRemainingSeconds() Future~int~
         -_hash(String pin, List~int~ salt) Future~String~
         -_sameConstantTime(String a, String b) bool
     }
@@ -133,6 +144,7 @@ classDiagram
     AttendanceRecord --> LocationData : location (0..1)
     AttendanceRecord --> AttendanceStatus : status (1)
     AttendanceRecord --> VerifyMethod : verifyMethod (1)
+    Employee --> UserRole : role (1)
 
     InMemoryAttendanceRepository ..|> AttendanceRepository : implements
     AttendanceProvider --> AttendanceRepository : uses
@@ -149,7 +161,7 @@ classDiagram
 1. **`AttendanceRecord` (`lib/models/attendance_record.dart`):**  
    Mewakili satu transaksi rekaman presensi pegawai. Menyimpan atribut unik (`id`), pengenal pegawai (`employeeId`), stempel waktu sistem (`timestamp`), objek posisi geografis (`location`), status kehadiran (`status`), serta metode verifikasi yang digunakan (`verifyMethod`).
 2. **`Employee` (`lib/models/employee.dart`):**  
-   Mewakili entitas profil pegawai. Atribut `faceEmbedding` menyimpan nilai vektor numerik hasil ekstraksi algoritma visi komputer (*face embedding 128/512-float vector*). **Tidak ada atribut yang menyimpan file foto mentah**, menjamin kepatuhan mutlak terhadap prinsip minimisasi data UU PDP (`PRV-01`).
+   Mewakili entitas profil pegawai beserta perannya (`UserRole`: `PEGAWAI` atau `HRD`) yang menentukan akses layar setelah login berbasis NIP. Atribut `faceEmbedding` menyimpan nilai vektor numerik hasil ekstraksi algoritma visi komputer (*face embedding 128/512-float vector*). **Tidak ada atribut yang menyimpan file foto mentah**, menjamin kepatuhan mutlak terhadap prinsip minimisasi data UU PDP (`PRV-01`).
 3. **`LocationData` (`lib/models/location_data.dart`):**  
    Menyimpan titik koordinat lintang/bujur dan radius akurasi horizontal. Method `isWithinGeofence()` melakukan kalkulasi jarak menggunakan formula *Haversine* untuk memastikan apakah posisi berada dalam radius $\le 50$ meter dari kantor. Atribut `isMocked` mendeteksi manipulasi lokasi tiruan (Fake GPS).
 
@@ -176,7 +188,7 @@ classDiagram
 * **`SecureStorageService` (`SEC-01`):**  
   Mengamankan kredensial NIP, sesi autentikasi, dan status keamanan pada hardware-backed Keystore (Android) / Keychain (iOS).
 * **`PinService` (`SEC-02`):**  
-  Menerapkan fungsi derivasi kunci **PBKDF2-HMAC-SHA256** (120.000 iterasi) dengan salt acak 16-byte kriptografis dan verifikasi perbandingan waktu-konstan (*constant-time equality check*) untuk mencegah eksploitasi *timing attack*.
+  Menerapkan fungsi derivasi kunci **PBKDF2-HMAC-SHA256** (120.000 iterasi) dengan salt acak 16-byte kriptografis, PIN tetap 6 digit, batas maksimal 5 kali percobaan salah sebelum *cooldown* 30 detik, dan verifikasi perbandingan waktu-konstan (*constant-time equality check*) untuk mencegah eksploitasi *timing attack*.
 
 ---
 

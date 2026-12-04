@@ -17,7 +17,7 @@ Setiap *User Story* dilengkapi dengan **Kriteria Penerimaan (*Acceptance Criteri
 
 ### US-01: Autentikasi Pengguna & Pengamanan PIN Lokal
 * **Sebagai:** Pegawai
-* **Saya ingin:** Melakukan login menggunakan NIP dan mengamankan akses aplikasi dengan kode PIN 4–6 digit
+* **Saya ingin:** Melakukan login menggunakan NIP dan mengamankan akses aplikasi dengan kode PIN 6 digit
 * **Agar:** Sesi akun kepegawaian saya terlindungi dan hanya saya yang dapat membuka aplikasi di perangkat ini.
 
 #### Kriteria Penerimaan:
@@ -29,10 +29,14 @@ Setiap *User Story* dilengkapi dengan **Kriteria Penerimaan (*Acceptance Criteri
   * **Given:** Aplikasi dalam keadaan terkunci dan PIN keamanan telah aktif.
   * **When:** Pegawai memasukkan PIN yang sesuai dengan hash tersimpan.
   * **Then:** Sistem memverifikasi kecocokan menggunakan perbandingan waktu konstan (*constant-time comparison*), membuka kunci aplikasi, dan menampilkan dashboard utama dalam waktu $\le 1$ detik.
-* **Skenario 1.3: Penolakan PIN Salah**
-  * **Given:** Aplikasi dalam keadaan terkunci.
-  * **When:** Pegawai memasukkan digit PIN yang tidak cocok.
-  * **Then:** Sistem menampilkan pesan kesalahan *"PIN tidak valid"* dan mengosongkan kembali kolom isian tanpa membuka akses layar.
+* **Skenario 1.3: Penolakan PIN Salah & Batas Percobaan (Rate Limiting)**
+  * **Given:** Aplikasi dalam keadaan terkunci dan batas maksimal percobaan PIN adalah 5 kali.
+  * **When:** Pegawai memasukkan digit PIN yang tidak cocok pada percobaan ke-1 sampai ke-4.
+  * **Then:** Sistem menampilkan pesan kesalahan *"PIN Keamanan Salah. Percobaan tersisa X"* (dari 4 hingga 1) dan mengosongkan kembali kolom isian tanpa membuka akses layar.
+* **Skenario 1.4: Penguncian Sementara Setelah 5 Kali Gagal**
+  * **Given:** Pegawai telah gagal memasukkan PIN sebanyak 5 kali berturut-turut (`X = 0`).
+  * **When:** Sistem mendeteksi batas percobaan terlampaui.
+  * **Then:** Sistem menonaktifkan input PIN selama 30 detik dengan hitung mundur *"Terlalu banyak percobaan. Coba lagi dalam 30 detik"* serta menyediakan opsi netral *"Keluar & Masuk Ulang dengan NIP"*.
 
 ---
 
@@ -115,9 +119,9 @@ Setiap *User Story* dilengkapi dengan **Kriteria Penerimaan (*Acceptance Criteri
 
 #### Kriteria Penerimaan:
 * **Skenario 6.1: Menampilkan Dashboard Kehadiran**
-  * **Given:** Pengguna login sebagai peran Admin/HRD.
+  * **Given:** Pengguna login menggunakan NIP yang terdaftar dengan peran Admin/HRD (`UserRole.hrd`).
   * **When:** Membuka menu Dashboard Kehadiran.
-  * **Then:** Sistem menyajikan kartu ringkasan total pegawai hadir, terlambat, izin, dan persentase kehadiran hari berjalan.
+  * **Then:** Sistem menyajikan kartu ringkasan total pegawai hadir, terlambat, izin, dan persentase kehadiran hari berjalan (pada fase lokal M03–M04 menampilkan data contoh/simulasi dengan label penjelas *"Mode Simulasi Lokal"*).
 * **Skenario 6.2: Ekspor Data Rekapitulasi (`PRV-04`)**
   * **Given:** Admin berada di layar laporan kehadiran.
   * **When:** Admin memilih periode bulan dan menekan tombol *"Ekspor Laporan"*.

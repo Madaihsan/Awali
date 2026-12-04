@@ -30,8 +30,8 @@ Dokumen Spesifikasi Kebutuhan Perangkat Lunak (*Software Requirements Specificat
 Aplikasi beroperasi pada perangkat smartphone pegawai dengan sistem operasi Android (API level minimum 21). Pada Milestone M01–M04, seluruh data kehadiran dan kredensial disimpan pada basis data lokal dan penyimpanan aman hardware Keystore perangkat. Integrasi remote database (Firebase Firestore / Cloud API) disimulasikan pada Milestone M05.
 
 ### 2.2 Karakteristik dan Hak Akses Pengguna
-1. **Pegawai (*Primary User*):** Memiliki hak untuk login, membuat/memasukkan PIN, melakukan presensi masuk dan pulang, melihat riwayat kehadiran pribadi, melihat kebijakan privasi, serta menghapus seluruh data lokal miliknya (*Right to Erasure*).
-2. **Admin Kepegawaian / HRD (*Secondary User*):** Memiliki hak tambahan untuk memantau ringkasan statistik kehadiran harian dan mengekspor rekapitulasi data kehadiran dalam format portabel.
+1. **Pegawai (*Primary User*):** Memiliki hak untuk login, membuat/memasukkan PIN 6 digit, melakukan presensi masuk dan pulang, melihat riwayat kehadiran pribadi, melihat kebijakan privasi, serta menghapus seluruh data lokal miliknya (*Right to Erasure*).
+2. **Admin Kepegawaian / HRD (*Secondary User*):** Peran ditentukan dari atribut `UserRole` pada data akun pegawai berdasarkan NIP saat login (bukan dipilih bebas oleh pengguna). Memiliki hak tambahan untuk memantau ringkasan statistik kehadiran harian dan mengekspor rekapitulasi data kehadiran dalam format portabel. Pada fase *offline-first* (M03–M04), tampilan dashboard HRD menggunakan data contoh (*seed data*) lokal dengan penanda simulasi yang transparan.
 
 ---
 
@@ -40,12 +40,12 @@ Aplikasi beroperasi pada perangkat smartphone pegawai dengan sistem operasi Andr
 | ID Kebutuhan | Nama Kebutuhan | Deskripsi Detail | Masukan (*Input*) | Keluaran (*Output*) | Prioritas MoSCoW | Status M02 |
 |:---:|---|---|---|---|:---:|:---:|
 | **`FR-01`** | **Autentikasi Akun Pegawai** | Sistem memvalidasi identitas akun pegawai berdasarkan Nomor Induk Pegawai (NIP). | NIP pegawai | Sesi aktif pengguna tersimpan di secure storage | **Must Have** | Selesai (Fondasi M01) |
-| **`FR-02`** | **Proteksi PIN Aplikasi** | Sistem memverifikasi PIN lokal menggunakan algoritma hashing PBKDF2 dengan salt acak 16-byte untuk membuka kunci aplikasi. | 4–6 digit angka PIN | Akses layar terbuka / pesan penolakan PIN salah | **Must Have** | Selesai (`PinService`) |
+| **`FR-02`** | **Proteksi PIN Aplikasi** | Sistem memverifikasi PIN lokal 6 digit menggunakan algoritma hashing PBKDF2 dengan salt acak 16-byte untuk membuka kunci aplikasi, disertai batas maksimal 5 kali percobaan salah sebelum jeda kunci (*cooldown*) 30 detik. | 6 digit angka PIN | Akses layar terbuka / pesan sisa percobaan / jeda 30 detik | **Must Have** | Selesai (`PinService`) |
 | **`FR-03`** | **Validasi Geofencing GPS** | Sistem mengambil koordinat posisi perangkat saat presensi dan memeriksa apakah berada dalam radius $\le 50$ meter dari koordinat kantor serta memastikan posisi bukan hasil rekayasa Fake GPS. | Koordinat GPS (Latitude, Longitude) | Status lokasi valid / di luar area kantor | **Must Have** | Dirancang (M02) |
 | **`FR-04`** | **Verifikasi Wajah (Face Detection)** | Sistem mengaktifkan kamera depan untuk mendeteksi keberadaan wajah valid (confidence $\ge 80\%$) dan mengekstrak representasi nilai fitur numerik secara lokal. | Tangkapan citra kamera depan | Status wajah terverifikasi / gagal deteksi | **Must Have** | Dirancang (M02) |
 | **`FR-05`** | **Pencatatan Presensi Masuk & Pulang** | Sistem mencatat waktu kehadiran secara objektif, menyematkan stempel waktu (*timestamp*), metode verifikasi, dan status kehadiran (Hadir/Terlambat). | Konfirmasi tombol presensi | Objek `AttendanceRecord` tersimpan di repository | **Must Have** | Dirancang (M02) |
 | **`FR-06`** | **Riwayat Presensi Pribadi** | Sistem menyajikan daftar catatan presensi milik pegawai yang sedang aktif secara kronologis dari yang terbaru. | Permintaan menu riwayat | Tampilan daftar riwayat presensi | **Must Have** | Dirancang (M02) |
-| **`FR-07`** | **Monitoring Rekapitulasi (HRD)** | Sistem menyajikan ringkasan persentase kehadiran pegawai dan menyediakan opsi ekspor data kehadiran ke format dokumen portabel. | Permintaan filter periode rekap | Tampilan dashboard statistik & file rekapitulasi | **Should Have** | Dirancang (M02) |
+| **`FR-07`** | **Monitoring Rekapitulasi (HRD)** | Sistem menyajikan ringkasan persentase kehadiran pegawai (menggunakan data simulasi lokal pada M03–M04 sebelum sinkronisasi cloud M05) dan menyediakan opsi ekspor data kehadiran ke format dokumen portabel. | Permintaan filter periode rekap | Tampilan dashboard statistik & file rekapitulasi | **Should Have** | Dirancang (M02) |
 | **`FR-08`** | **Penghapusan Data Mandiri (Right to Erasure)** | Sistem menyediakan opsi pemusnahan seluruh riwayat presensi lokal dan data kredensial dalam $\le 2$ ketukan dari menu pengaturan sesuai UU PDP Pasal 8. | Konfirmasi dialog hapus data | Data lokal terhapus total, state provider di-reset | **Must Have** | Dirancang (`PRV-03`) |
 
 ---
